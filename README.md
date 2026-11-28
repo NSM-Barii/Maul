@@ -18,10 +18,10 @@ Infrastructure mapping and enumeration tool. Takes IPs/domains from **Vader** an
 
 ```bash
 git clone https://github.com/nsm-barii/maul.git
-cd maul/src
+cd maul
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r src/requirements.txt
 ```
 
 ---
@@ -30,27 +30,22 @@ pip install -r requirements.txt
 
 **Reverse DNS lookup:**
 ```bash
-venv/bin/python main.py -i ips.txt --rdns --save
-```
-
-**Port scanning:**
-```bash
-venv/bin/python main.py -i ips.txt --ports -t 100 --timeout 1 --save
+venv/bin/python src/main.py -i ips.txt --rdns --save
 ```
 
 **Subdomain enumeration:**
 ```bash
-venv/bin/python main.py -d domains.txt --subs --sub-wordlist 2 -t 100 --save
+venv/bin/python src/main.py -d domains.txt --subs --sub-wordlist 2 -t 100 --save
 ```
 
 **Directory bruteforce:**
 ```bash
-venv/bin/python main.py -d domains.txt --dirs --dir-wordlist 2 -t 50 --timeout 5 --save
+venv/bin/python src/main.py -d domains.txt --dirs --dir-wordlist 2 -t 50 --timeout 5 --save
 ```
 
 **Full workflow:**
 ```bash
-venv/bin/python main.py -i ips.txt --all -t 100 --sub-wordlist 2 --dir-wordlist 2 --save
+venv/bin/python src/main.py -i ips.txt --all -t 100 --sub-wordlist 2 --dir-wordlist 2 --save
 ```
 
 ---
@@ -69,8 +64,8 @@ venv/bin/python main.py -i ips.txt --all -t 100 --sub-wordlist 2 --dir-wordlist 
 | Flag | Description |
 |------|-------------|
 | `--rdns` | Reverse DNS lookup on IPs |
-| `--ports` | Port scan on IPs (all 65535 ports) |
 | `--subs` | Subdomain enumeration |
+| `--live` | Check which domains/subs are alive |
 | `--dirs` | Directory/file bruteforce |
 | `--all` | Run all scan types |
 
