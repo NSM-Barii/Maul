@@ -1,9 +1,5 @@
 <div align="center">
-  <img src="assets/banner.svg" alt="MAUL - Brother Program of Vader" width="100%"/>
-
-  <br/>
-
-  <img src="assets/darth_maul.png" alt="Darth Maul" width="300"/>
+  <img src="database/assets/banner.svg" alt="MAUL - Brother Program of Vader" width="100%"/>
 </div>
 
 ---
@@ -95,12 +91,24 @@ venv/bin/python main.py -i ips.txt --all -t 100 --sub-wordlist 2 --dir-wordlist 
 
 ---
 
+## Research
+
+| Target | CVEs | Link |
+|--------|------|------|
+| Flashforge Web Infrastructure | 14 submitted (3 critical, 5 high, 6 medium) | [flashforge-web-infrastructure](https://github.com/NSM-Barii/flashforge-web-infrastructure) |
+
+Mapped 3 root domains, 25 subdomains, 17 live hosts, and 115+ API endpoints across Flashforge/VoxelShare infrastructure.
+
+Full research portfolio: [Security Research](https://github.com/stars/NSM-Barii/lists/security-research)
+
+---
+
 ## About
 
 Created by **NSM-Barii** - Star Wars nerd | Cybersecurity enthusiast
 
 **NSM Toolset:**
-- **Vader** - Recon & discovery
+- **Vader** - Recon & discovery ([github.com/nsm-barii/vader](https://github.com/nsm-barii/vader))
 - **Maul** - Infrastructure mapping
 
 ---
