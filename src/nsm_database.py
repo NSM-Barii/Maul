@@ -154,6 +154,7 @@ class File_Saver():
 
         with Variables.LOCK:
 
+            if not Variables.save: return False
 
             try:
 

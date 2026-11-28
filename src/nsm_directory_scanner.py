@@ -111,8 +111,9 @@ class Directory_Scanner():
                 
                 with Variables.LOCK:
 
-                    if code in [200,204]:cc = c6
+                    if code in [200,204]: cc = c6
                     elif code in [300,301,302,303,304]: cc = c2
+                    else: cc = c4
 
 
                     CONSOLE.print(f"[{c1}][[{cc}]{code}[/{cc}]][/{c1}][white] {domain}")
@@ -216,7 +217,7 @@ class Directory_Scanner():
         else:                       subdomains = False
         if not subdomains and not url: console.print("\n[bold red][-] Input a valid domain goofy")
 
-        wordlist  = Sanitizier.wordlist_sanitzer(wordlist=wordlist, dir="subdomains")
+        wordlist  = Sanitizier.wordlist_sanitzer(wordlist=wordlist, dir="directories")
         p = "=" * 10
         console.print(f"[bold red]\n{p}  Directory Enumeration  {p}\n")
         Directory_Scanner._iter_controller(url=url, domains=subdomains, directores=wordlist)

@@ -209,7 +209,7 @@ class Subdomain_Scanner():
         else:                      domains = False
         if not domains and not url: console.print("\n[bold red][-] Input a valid domain goofy")
 
-        wordlist  = Sanitizier.wordlist_sanitzer(wordlist=wordlist, dir="directories")
+        wordlist  = Sanitizier.wordlist_sanitzer(wordlist=wordlist, dir="subdomains")
         
         p = "=" * 10
         console.print(f"[bold red]\n{p}  Subdomain Enumeration  {p}\n")

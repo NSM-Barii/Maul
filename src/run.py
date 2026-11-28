@@ -93,17 +93,12 @@ class Run():
         dirs = Variables.found_dirs
 
 
-        data = (
-            f"\n[{c1}]=========   Results   =========\n",
-            f"\n[{c1}][+] IPs Found:[{c2}] {ips}"
-            f"\n[{c1}][+] Domains Found:[{c2}] {doms}"
-            f"\n[{c1}][+] Subdomains Found:[{c2}] {subs}"
-            f"\n[{c1}][+] Directories Found:[{c2}] {dirs}"
-            f"\n[{c1}]=================================",
-
-        )
-
-        console.print(data)
+        console.print(f"\n[{c1}]=========   Results   =========\n")
+        console.print(f"[{c1}] [+] IPs Found:[{c2}] {len(ips) if isinstance(ips, (list, set)) else 0}")
+        console.print(f"[{c1}] [+] Domains Found:[{c2}] {len(doms)}")
+        console.print(f"[{c1}] [+] Subdomains Found:[{c2}] {len(subs)}")
+        console.print(f"[{c1}] [+] Directories Found:[{c2}] {len(dirs)}")
+        console.print(f"[{c1}]=================================\n")
 
 
     @classmethod
@@ -145,7 +140,7 @@ class Run():
             if Variables.save: File_Saver.init(stop=True)
 
             durations["total"] = time.time() - program_start
-            File_Saver.push_report(durations)
+            if Variables.save: File_Saver.push_report(durations)
         
 
         cls.finish()
