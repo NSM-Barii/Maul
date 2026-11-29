@@ -18,10 +18,10 @@ Infrastructure mapping and enumeration tool. Takes IPs/domains from **Vader** an
 
 ```bash
 git clone https://github.com/nsm-barii/maul.git
-cd maul
+cd maul/src
 python3 -m venv venv
 source venv/bin/activate
-pip install -r src/requirements.txt
+pip install -r requirements.txt
 ```
 
 ---
@@ -58,7 +58,7 @@ venv/bin/python src/main.py -i ips.txt --all -t 100 --sub-wordlist 2 --dir-wordl
 | `-i` | IP list file |
 | `-u` | Single URL/domain |
 | `-d` | Domain list file |
-| `-t` | Max threads (default: 250) |
+| `-t` | Max threads (default: 1000) |
 
 ### Scan Types
 | Flag | Description |
@@ -81,7 +81,10 @@ venv/bin/python src/main.py -i ips.txt --all -t 100 --sub-wordlist 2 --dir-wordl
 | Flag | Description |
 |------|-------------|
 | `--timeout` | Request timeout in seconds (default: 5) |
+| `--delay` | Seconds to sleep between requests per thread (default: 0) |
 | `--save` | Save scan results to file |
+| `--autosave` | Seconds between incremental autosaves while scanning (default: 30 with --all, 0 otherwise) |
+| `--save-path` | Custom path inside database/saved_scans/ |
 | `--x` | Custom output filename |
 
 ---
@@ -95,6 +98,12 @@ venv/bin/python src/main.py -i ips.txt --all -t 100 --sub-wordlist 2 --dir-wordl
 Mapped 3 root domains, 25 subdomains, 17 live hosts, and 115+ API endpoints across Flashforge/VoxelShare infrastructure.
 
 Full research portfolio: [Security Research](https://github.com/stars/NSM-Barii/lists/security-research)
+
+---
+
+## v2 (Coming Soon)
+
+v2 is in active development with significantly expanded recon capabilities — fingerprinting, JavaScript extraction, TLS analysis, probe modules, and port scanning. v2 was used alongside v1 during the Flashforge campaign and will be released soon.
 
 ---
 
