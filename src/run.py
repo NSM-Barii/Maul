@@ -14,8 +14,8 @@ import time, threading, asyncio
 # NSM IMPORTS
 from nsm_vars import Variables
 from nsm_reverser import Reverse_IP_Domain
-from nsm_port_scanner import Socket_Port_Scanner
 from nsm_subdomain_scanner import Subdomain_Scanner
+from nsm_liveness_scanner import Liveness_Scanner
 from nsm_directory_scanner import Directory_Scanner
 from nsm_database import File_Saver
 
@@ -72,12 +72,37 @@ class Run():
             text = Variables.panel_text
             Variables.panel.renderable = text
 
-            time.sleep(0.0005)
+            time.sleep(0.1)
 
     
 
-    @staticmethod
-    def runner():
+    @classmethod
+    def finish(cls):
+        """This will be used to call upon shit letting yk what was found as a result"""
+
+
+
+        c1 = "bold green"
+        c2 = "yellow"
+        line = " " * 20
+
+
+        ips  = Variables.ips
+        doms = Variables.found_doms
+        subs = Variables.found_subs
+        dirs = Variables.found_dirs
+
+
+        console.print(f"\n[{c1}]=========   Results   =========\n")
+        console.print(f"[{c1}] [+] IPs Found:[{c2}] {len(ips) if isinstance(ips, (list, set)) else 0}")
+        console.print(f"[{c1}] [+] Domains Found:[{c2}] {len(doms)}")
+        console.print(f"[{c1}] [+] Subdomains Found:[{c2}] {len(subs)}")
+        console.print(f"[{c1}] [+] Directories Found:[{c2}] {len(dirs)}")
+        console.print(f"[{c1}]=================================\n")
+
+
+    @classmethod
+    def runner(cls):
         """I need no comment // LOL"""
 
 
@@ -88,12 +113,34 @@ class Run():
             threading.Thread(target=Run._update, args=(), daemon=True).start()
 
 
-            if Variables.save: File_Saver.make_path()
+            # SAVE = only the non-autosave path writes per-module here // autosave handles it live and flushes at the end
+            save_now      = Variables.save and not Variables.autosave
+            durations     = {}
+            program_start = time.time()
 
-            if Variables.ips and Variables.scan_rdns: Reverse_IP_Domain.main()
-            if Variables.ips and Variables.scan_ports: Socket_Port_Scanner.main()
+            if Variables.save: File_Saver.init()
 
-            if Variables.scan_sub: Subdomain_Scanner.main()
-            if Variables.scan_dir: Directory_Scanner.main()
+            if Variables.ips and Variables.scan_rdns:
+                t = time.time(); Reverse_IP_Domain.main(); durations["rdns"] = time.time() - t
+            #if Variables.ips and Variables.scan_ports: Socket_Port_Scanner.main()
 
-            if Variables.save: File_Saver.push_scan_results(data=Variables.found_subs)
+            if Variables.scan_sub:
+                t = time.time(); Subdomain_Scanner.main(); durations["subs"] = time.time() - t
+                if save_now and Variables.found_subs: File_Saver.push_subs(data=Variables.found_subs)
+
+            if Variables.scan_live:
+                t = time.time(); Liveness_Scanner.main(); durations["live"] = time.time() - t
+                if save_now and Variables.found_live: File_Saver.push_live(data=Variables.found_live)
+                if save_now and Variables.found_priority: File_Saver.push_priority(data=Variables.found_priority)
+
+            if Variables.scan_dir:
+                t = time.time(); Directory_Scanner.main(); durations["dirs"] = time.time() - t
+                if save_now and Variables.found_dirs: File_Saver.push_dirs(data=Variables.found_dirs)
+
+            if Variables.save: File_Saver.init(stop=True)
+
+            durations["total"] = time.time() - program_start
+            if Variables.save: File_Saver.push_report(durations)
+        
+
+        cls.finish()

@@ -17,9 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 # NSM IMPORTS
 from nsm_vars import Variables
-from nsm_database import File_Saver
-from nsm_database import File_Saver
-
+from nsm_database import File_Saver, Sanitizier
 
 
 # CONSTANTS
@@ -103,10 +101,12 @@ class Reverse_IP_Domain():
                 cls.scan_socket += 1
 
 
-        except Exception as e: 
+        except (socket.herror, socket.gaierror, socket.timeout):
+            Variables.add_error()
+        except Exception as e:
             if verbose: console.print(f"[{c6}][-] Socket Exception Error:[{c2}] {e}")
-            Variables.errors +=1
-    
+            Variables.add_error(); File_Saver.push_errors(e)
+
 
     @classmethod
     def _pull_domains_ssl(cls, ip, verbose=False):
@@ -124,7 +124,7 @@ class Reverse_IP_Domain():
         try:
 
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(5)
+            sock.settimeout(2)
             sock.connect((ip, 443))
 
             context = ssl.create_default_context()
@@ -171,13 +171,13 @@ class Reverse_IP_Domain():
 
         except socket.timeout:
             if verbose: console.print(f"[{c6}][-] SSL: Timeout connecting to {ip}:443")
-            Variables.errors +=1
+            Variables.add_error()
         except ConnectionRefusedError:
             if verbose: console.print(f"[{c6}][-] SSL: Connection refused for {ip}:443")
-            Variables.errors +=1
+            Variables.add_error()
         except Exception as e:
             if verbose: console.print(f"[{c6}][-] SSL Exception Error:[{c2}] {e}")
-            Variables.errors +=1
+            Variables.add_error(); File_Saver.push_errors(e)
 
 
     @classmethod
@@ -216,13 +216,15 @@ class Reverse_IP_Domain():
 
         except dns.resolver.NXDOMAIN:
             if verbose: console.print(f"[{c6}][-] PTR: No PTR record for {ip}")
-            Variables.errors +=1
+            Variables.add_error()
         except dns.resolver.NoAnswer:
             if verbose: console.print(f"[{c6}][-] PTR: No answer for {ip}")
-            Variables.errors +=1
+            Variables.add_error()
+        except (dns.resolver.LifetimeTimeout, dns.resolver.NoNameservers):
+            Variables.add_error()
         except Exception as e:
             if verbose: console.print(f"[{c6}][-] PTR Exception Error:[/{c6}] {e}")
-            Variables.errors +=1
+            Variables.add_error(); File_Saver.push_errors(e)
     
 
     @classmethod
@@ -238,92 +240,36 @@ class Reverse_IP_Domain():
 
 
         max_threads = int(max_threads)
-        futures = []
         cls.total = len(ips)
         cls.time_start = time.time()
+
+        ips   = list(ips)                 # set -> list so we can slice it into chunks
+        chunk = max_threads * 4           # only keep ~this many IPs in flight at once so 20k+ doesnt queue 60k futures upfront
 
         with ThreadPoolExecutor(max_workers=max_threads) as executor:
 
             try:
 
-                for ip in ips:
+                for start in range(0, len(ips), chunk):
 
-                    futures.append(executor.submit(Reverse_IP_Domain._pull_domains_socket, ip))
-                    futures.append(executor.submit(Reverse_IP_Domain._pull_domains_ssl, ip))
-                    futures.append(executor.submit(Reverse_IP_Domain._pull_domains_ptr, ip))
+                    futures = []
+                    for ip in ips[start:start + chunk]:
 
-                    #Variables.panel_text = (f"Target:[{c5}] {ip}[/{c5}]  -  Max_Workers:[{c5}] {Variables.max_threads}[/{c5}]  -  Errors:[{c5}] {Variables.errors}[/{c5}]")
-                    Variables.panel_text = (f"IP:[{c5}] {cls.scan}/{cls.total}[/{c5}]  -  Socket:[{c5}] {cls.scan_socket}[/{c5}]  -  SSL:[{c5}] {cls.scan_ssl}[/{c5}]  -  PTR:[{c5}] {cls.scan_ptr}[/{c5}]  -  Max_Workers:[{c5}] {Variables.max_threads}[/{c5}]  -  Errors:[{c5}] {Variables.errors}[/{c5}]")
+                        futures.append(executor.submit(Reverse_IP_Domain._pull_domains_socket, ip))
+                        futures.append(executor.submit(Reverse_IP_Domain._pull_domains_ssl, ip))
+                        futures.append(executor.submit(Reverse_IP_Domain._pull_domains_ptr, ip))
+
+                        Variables.panel_text = (f"IP:[{c5}] {cls.scan}/{cls.total}[/{c5}]  -  Socket:[{c5}] {cls.scan_socket}[/{c5}]  -  SSL:[{c5}] {cls.scan_ssl}[/{c5}]  -  PTR:[{c5}] {cls.scan_ptr}[/{c5}]  -  Max_Workers:[{c5}] {Variables.max_threads}[/{c5}]  -  Errors:[{c5}] {Variables.errors}[/{c5}]")
+
+                    for f in futures: f.result()          # drain this chunk before queueing the next // keeps memory flat
 
 
-               
-            except Exception as e: console.print(f"[{c6}][-] Exception Error:[/{c6}] {e}");  Variables.errors +=1
+            except Exception as e: console.print(f"[{c6}][-] Exception Error:[/{c6}] {e}");  Variables.add_error()
             
 
 
 
-    @classmethod
-    def _clean_domains(cls, domains):
-        """
-        Clean domain list for external tool usage
 
-        Filters out:
-        - Wildcard domains (but saves root domain: *.example.com → example.com)
-        - Certificate junk (CloudFlare Origin, WAF, Traefik default certs)
-        - PTR noise (ptr.network, centraldnserver.com)
-        - Hash domains (32+ char hex strings from default certificates)
-        - Invalid domains (no TLD, single words, malformed)
-        - IP addresses formatted as domains
-        - Empty lines
-
-        Returns: Sorted list of clean, usable domains
-        """
-
-        c1 = "bold green"
-        c5 = "yellow"
-
-        cleaned = set()
-        Variables.panel_text = (f"[{c5}] Cleaning and Saving Results!")
-
-        for domain in domains:
-            domain = domain.strip()
-
-            if not domain:
-                continue
-
-            if domain.startswith('*'):
-                root = domain.replace('*.', '')
-                if root and '.' in root:
-                    cleaned.add(root.lower())
-                continue
-
-            if any(x in domain.lower() for x in ['certificate', 'waf', 'traefik.default', 'origin', 'reported', 'attack behavior']):
-                continue
-
-            if any(x in domain for x in ['ptr.network', 'centraldnserver.com', 'ip-ptr.tech', 'static.hostiran.name', 'localhost']):
-                continue
-
-            if len(domain.split('.')[0]) > 30 and domain.split('.')[0].replace('-', '').isalnum():
-                continue
-
-            if re.match(r'^[\d\-\.]+\.(static|ip-ptr|ptr)', domain):
-                continue
-
-            if '.' not in domain:
-                continue
-
-            tld = domain.split('.')[-1]
-            if not tld.isalpha() or len(tld) < 2 or len(tld) > 10:
-                continue
-
-            if domain.count('.') == 3 and all(part.isdigit() for part in domain.split('.')):
-                continue
-
-            cleaned.add(domain.lower()) 
-        
-
-
-        return sorted(cleaned)
 
     @classmethod
     def main(cls):
@@ -334,17 +280,17 @@ class Reverse_IP_Domain():
         max_threads = Variables.max_threads
         
         
-        ips = File_Saver.ips_sanitizer(ips=ips)
+        ips = Sanitizier.ips_sanitizer(ips=ips)
 
         p = "=" * 10
         console.print(f"[bold red]\n{p}  IP Enumeration  {p}\n")
         Reverse_IP_Domain._threader(max_threads=max_threads, ips=ips)
 
  
-        File_Saver.push_scan_results(data=Variables.found_doms, reverse=True)
+        File_Saver.push_rdns(data=Variables.found_doms)
 
-        cleaned_domains = Reverse_IP_Domain._clean_domains(Variables.found_doms)
-        File_Saver.push_scan_results(data=cleaned_domains, reverse=True)
+        cleaned_domains = Sanitizier.clean_domains(Variables.found_doms)
+        File_Saver.push_rdns_clean(data=cleaned_domains)
 
         
         from run import Run
